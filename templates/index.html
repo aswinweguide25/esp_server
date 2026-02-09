@@ -4,8 +4,16 @@
   <title>ESP32 Dashboard</title>
   <style>
     body { font-family: Arial; background: #f4f4f4; }
-    .card { background: white; padding: 15px; margin: 10px; }
-    button { padding: 10px; margin: 5px; }
+    .card {
+      background: white;
+      padding: 15px;
+      margin: 10px;
+      border-radius: 8px;
+    }
+    button {
+      padding: 8px 12px;
+      margin: 5px;
+    }
   </style>
 </head>
 <body>
@@ -26,8 +34,9 @@ async function loadDevices() {
       <h3>ESP32 ${esp} - ${d.online ? "🟢 Online" : "🔴 Offline"}</h3>`;
 
     for (const led in d.leds) {
+      const next = d.leds[led] === "ON" ? "OFF" : "ON";
       html += `
-        <button onclick="toggle(${esp}, ${led}, '${d.leds[led] === "ON" ? "OFF" : "ON"}')">
+        <button onclick="toggle('${esp}', '${led}', '${next}')">
           LED ${led}: ${d.leds[led]}
         </button>`;
     }
@@ -40,7 +49,7 @@ async function loadDevices() {
 async function toggle(esp, led, state) {
   await fetch("/api/led", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {"Content-Type": "application/json"},
     body: JSON.stringify({ esp, led, state })
   });
   loadDevices();

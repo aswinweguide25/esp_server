@@ -1,6 +1,6 @@
 from flask import Flask, render_template, request, jsonify
 from mqtt_client import client
-from state import devices
+from state import devices, ensure_device
 
 app = Flask(__name__)
 
@@ -14,16 +14,28 @@ def get_devices():
 
 @app.route("/api/led", methods=["POST"])
 def control_led():
-    data = request.json
-    esp = data["esp"]
-    led = data["led"]
-    state = data["state"]
+    try:
+        data = request.get_json(force=True)
 
-    topic = f"esp32/{esp}/led/{led}"
-    client.publish(topic, state)
+        esp = str(data.get("esp"))
+        led = str(data.get("led"))
+        state = data.get("state")
 
-    devices[esp]["leds"][led] = state
-    return jsonify({"success": True})
+        if not esp or not led or state not in ["ON", "OFF"]:
+            return jsonify({"error": "Invalid payload"}), 400
+
+        ensure_device(esp)
+
+        topic = f"esp32/{esp}/led/{led}"
+        client.publish(topic, state)
+
+        devices[esp]["leds"][led] = state
+
+        return jsonify({"success": True})
+
+    except Exception as e:
+        print("⚠️ API error:", e)
+        return jsonify({"error": "Server error"}), 500
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000)
+    app.run(host="0.0.0.0", port=8080)

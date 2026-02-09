@@ -1,11 +1,14 @@
+# Global in-memory state (NO DB)
+
 devices = {}
 
-for i in range(1, 6):
-    devices[i] = {
-        "online": False,
-        "leds": {
-            1: "OFF",
-            2: "OFF",
-            3: "OFF"
+def ensure_device(esp_id):
+    if esp_id not in devices:
+        devices[esp_id] = {
+            "online": False,
+            "leds": {
+                "1": "OFF",
+                "2": "OFF",
+                "3": "OFF"
+            }
         }
-    }
