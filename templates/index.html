@@ -6,34 +6,37 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <style>
-:root {
-  --bg: #020617;
-  --card: rgba(255,255,255,0.08);
-  --glow-blue: rgba(56,189,248,0.6);
-}
-
 body {
   margin: 0;
   min-height: 100vh;
   font-family: Arial, sans-serif;
-  background: radial-gradient(circle at top, #0f172a, var(--bg));
+  background: radial-gradient(circle at top, #0f172a, #020617);
   color: #e5e7eb;
 }
 
-/* Header */
 header {
   text-align: center;
-  padding: 22px 10px;
+  padding: 22px;
 }
 
 header h1 {
   margin: 0;
-  font-size: 1.9rem;
+  font-size: 2rem;
   color: #38bdf8;
-  text-shadow: 0 0 15px var(--glow-blue);
+  text-shadow: 0 0 15px rgba(56,189,248,0.8);
 }
 
-/* Grid */
+.add-btn {
+  margin-top: 15px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  border: none;
+  background: #2563eb;
+  color: white;
+  cursor: pointer;
+  box-shadow: 0 0 15px rgba(37,99,235,0.6);
+}
+
 #devices {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
@@ -41,91 +44,37 @@ header h1 {
   padding: 20px;
 }
 
-/* Card */
 .card {
-  background: var(--card);
+  background: rgba(255,255,255,0.08);
   backdrop-filter: blur(14px);
   border-radius: 16px;
   padding: 18px;
   box-shadow: 0 0 25px rgba(56,189,248,0.15);
-  transition: transform 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease;
-}
-
-.card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 0 40px rgba(56,189,248,0.3);
 }
 
 .card.offline {
   opacity: 0.45;
 }
 
-/* Card header */
 .card h3 {
   margin: 0 0 12px;
   display: flex;
   justify-content: space-between;
-  align-items: center;
 }
 
-.status {
-  font-size: 0.85rem;
-}
-
-.online {
-  color: #22c55e;
-  text-shadow: 0 0 8px #22c55e;
-}
-
-.offline-text {
-  color: #ef4444;
-  text-shadow: 0 0 8px #ef4444;
-}
-
-/* LED buttons */
-.led-btn {
+button.led {
   width: 100%;
-  padding: 11px;
+  padding: 10px;
   margin-top: 8px;
   border: none;
-  border-radius: 12px;
-  font-size: 0.9rem;
+  border-radius: 10px;
   cursor: pointer;
-  color: #fff;
-  transition: transform 0.2s ease, box-shadow 0.25s ease, filter 0.25s ease;
+  background: #1e293b;
+  color: white;
 }
 
-.led-btn:hover:not(:disabled) {
-  transform: scale(1.05);
-  filter: brightness(1.15);
-}
-
-.led-btn:disabled {
-  cursor: not-allowed;
-}
-
-/* LED colors */
-.red    { background: #7f1d1d; }
-.yellow { background: #78350f; }
-.green  { background: #064e3b; }
-
-/* ON glow animation */
-.on.red {
-  box-shadow: 0 0 18px #ef4444, 0 0 35px #ef4444;
-}
-.on.yellow {
-  box-shadow: 0 0 18px #facc15, 0 0 35px #facc15;
-}
-.on.green {
-  box-shadow: 0 0 18px #22c55e, 0 0 35px #22c55e;
-}
-
-/* Footer */
-footer {
-  text-align: center;
-  padding: 14px;
-  font-size: 0.75rem;
-  color: #9ca3af;
+button.led:hover {
+  background: #334155;
 }
 </style>
 </head>
@@ -134,13 +83,10 @@ footer {
 
 <header>
   <h1>ESP32 LED Dashboard</h1>
+  <button class="add-btn" onclick="addEsp()">➕ Add ESP Board</button>
 </header>
 
 <div id="devices"></div>
-
-<footer>
-  © 2026 • Secure IoT Control Panel
-</footer>
 
 <script>
 async function loadDevices() {
@@ -150,38 +96,22 @@ async function loadDevices() {
   container.innerHTML = "";
 
   for (const esp in devices) {
-
-    // ✅ ONLY ESP 1–6
-    const espNum = parseInt(esp);
-    if (isNaN(espNum) || espNum < 1 || espNum > 6) continue;
-
     const d = devices[esp];
-    const isOnline = d.online;
-
     let html = `
-      <div class="card ${isOnline ? "" : "offline"}">
+      <div class="card ${d.online ? "" : "offline"}">
         <h3>
           ESP32 ${esp}
-          <span class="status ${isOnline ? "online" : "offline-text"}">
-            ${isOnline ? "🟢 Online" : "🔴 Offline"}
-          </span>
+          <span>${d.online ? "🟢 Online" : "🔴 Offline"}</span>
         </h3>
     `;
 
-    const colors = { "1": "red", "2": "yellow", "3": "green" };
-
     for (const led in d.leds) {
-      const state = d.leds[led];
-      const next = state === "ON" ? "OFF" : "ON";
-      const color = colors[led] || "";
-      const onClass = state === "ON" ? "on" : "";
-
+      const next = d.leds[led] === "ON" ? "OFF" : "ON";
       html += `
-        <button
-          class="led-btn ${color} ${onClass}"
-          ${isOnline ? "" : "disabled"}
-          onclick="toggle('${esp}', '${led}', '${next}')">
-          LED ${led}: ${state}
+        <button class="led"
+          ${d.online ? "" : "disabled"}
+          onclick="toggle('${esp}','${led}','${next}')">
+          LED ${led}: ${d.leds[led]}
         </button>
       `;
     }
@@ -197,6 +127,19 @@ async function toggle(esp, led, state) {
     headers: {"Content-Type": "application/json"},
     body: JSON.stringify({ esp, led, state })
   });
+  loadDevices();
+}
+
+async function addEsp() {
+  const esp = prompt("Enter ESP ID (example: 7, roomA)");
+  if (!esp) return;
+
+  await fetch("/api/add-esp", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ esp })
+  });
+
   loadDevices();
 }
 

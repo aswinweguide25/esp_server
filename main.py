@@ -16,7 +16,6 @@ def get_devices():
 def control_led():
     try:
         data = request.get_json(force=True)
-
         esp = str(data.get("esp"))
         led = str(data.get("led"))
         state = data.get("state")
@@ -28,13 +27,27 @@ def control_led():
 
         topic = f"esp32/{esp}/led/{led}"
         client.publish(topic, state)
-
         devices[esp]["leds"][led] = state
 
         return jsonify({"success": True})
-
     except Exception as e:
-        print("⚠️ API error:", e)
+        print("LED API error:", e)
+        return jsonify({"error": "Server error"}), 500
+
+# ✅ ADD ESP (OPTION A)
+@app.route("/api/add-esp", methods=["POST"])
+def add_esp():
+    try:
+        data = request.get_json(force=True)
+        esp = str(data.get("esp"))
+
+        if not esp:
+            return jsonify({"error": "Invalid ESP ID"}), 400
+
+        ensure_device(esp)
+        return jsonify({"success": True})
+    except Exception as e:
+        print("Add ESP error:", e)
         return jsonify({"error": "Server error"}), 500
 
 if __name__ == "__main__":

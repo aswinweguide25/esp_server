@@ -1,8 +1,7 @@
-# Global in-memory state (NO DB)
-
 devices = {}
 
 def ensure_device(esp_id):
+    esp_id = str(esp_id)
     if esp_id not in devices:
         devices[esp_id] = {
             "online": False,
